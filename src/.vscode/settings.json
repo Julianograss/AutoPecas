@@ -1,0 +1,6 @@
+{
+    "java.project.referencedLibraries": [
+        "lib/**/*.jar",
+        "/home/juliano/Documentos/Projeto15do05/lib/mysql-connector-j-9.7.0.jar"
+    ]
+}
