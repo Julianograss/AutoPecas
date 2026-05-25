@@ -1,10 +1,10 @@
 package view;
 
-import javax.swing.*;
-import java.awt.*;
-
 import dao.UsuarioDAO;
 import model.Usuario;
+
+import javax.swing.*;
+import java.awt.*;
 /*cadastro de produtos
 montadoras, volkswagen, fiat, chevrolet, peugeot
 peças gerais, autoatendimento, caixa, busca por nome ou codigo
@@ -19,7 +19,7 @@ public class TelaLogin extends JFrame{
     private JPasswordField pswSenha;
     private UsuarioDAO usuarioDAO;
     public TelaLogin(){
-        usuarioDAO = new UsuarioDAO();
+        this.usuarioDAO = new UsuarioDAO();
         setTitle("Auto peças - Login");
         setSize(600, 700);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -36,7 +36,7 @@ public class TelaLogin extends JFrame{
 
         JPanel pnlComponentes = new JPanel();
         pnlComponentes.setLayout(new BoxLayout(pnlComponentes, BoxLayout.Y_AXIS));
-        pnlComponentes.setBackground(new Color(130, 240, 240));
+        pnlComponentes.setBackground(new Color(240, 240, 240));
         pnlComponentes.setMaximumSize(new Dimension(400,500));
         pnlComponentes.setAlignmentX(Component.CENTER_ALIGNMENT);
         pnlComponentes.setBorder(BorderFactory.createCompoundBorder(
@@ -74,7 +74,7 @@ public class TelaLogin extends JFrame{
         btnEntrar.setPreferredSize(new Dimension(200, 60));
         btnEntrar.setBackground(new Color(22, 138, 41));
         btnEntrar.setFocusPainted(false);
-        btnEntrar.addActionListener( e -> realizarLogin());
+        btnEntrar.addActionListener(e -> realizarLogin());
 
         JPanel pnlAuxBtn = new JPanel(new FlowLayout(FlowLayout.CENTER));
         pnlAuxBtn.setAlignmentX(LEFT_ALIGNMENT);
@@ -87,29 +87,30 @@ public class TelaLogin extends JFrame{
         setVisible(true);
     }
     public void realizarLogin(){
-        String nome = txtNome.getText().trim().toLowerCase();
+        String nome = txtNome.getText().trim();
         String senha = new String(pswSenha.getPassword()).trim();
 
-        if(nome.isEmpty() && senha.isEmpty()){
+        if(nome.isEmpty() || senha.isEmpty()){
             JOptionPane.showMessageDialog(this, "Preencha o campo de nome e senha");
         }
         Usuario usuario = usuarioDAO.autenticar(nome, senha);
 
         if (usuario != null) {
             String perfil = usuario.getPerfil();
-
-            if ("gerente".equals(perfil)) {
+            String nomeParaEnviar = txtNome.getText().trim().toUpperCase();
+            int idParaEnviar = usuario.getId();
+            if ("gerente".equals(perfil)) {  
                 dispose();
-                SwingUtilities.invokeLater(() -> new TelaGerente());
-            } else if ("vendedor".equals(perfil)) {
-                dispose();
-                SwingUtilities.invokeLater(() -> new TelaVendedor());
-            } else if ("caixa".equals(perfil)) {
-                dispose();
-                SwingUtilities.invokeLater(() -> new TelaPDV());
+                SwingUtilities.invokeLater(() -> new TelaGerente(nomeParaEnviar, idParaEnviar));
             } else if ("estoquista".equals(perfil)) {
                 dispose();
-                SwingUtilities.invokeLater(() -> new TelaEstoquista());
+                SwingUtilities.invokeLater(() -> new TelaEstoquista(nomeParaEnviar));
+            } else if ("caixa".equals(perfil)) {
+                dispose();
+                SwingUtilities.invokeLater(() -> new TelaPDV(nomeParaEnviar, idParaEnviar));
+            } else if ("vendedor".equals(perfil)) {
+                dispose();
+                SwingUtilities.invokeLater(() -> new TelaVendedor(nomeParaEnviar, idParaEnviar));
             } else {
                 pswSenha.setText("");
                 pswSenha.requestFocus();
