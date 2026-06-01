@@ -59,18 +59,44 @@ public class VendaDAO {
             conn = ConexaoFabrica.obterConexao();
             conn.setAutoCommit(false);
 
-            PreparedStatement stmtBusca = conn.prepareStatement("SELECT * FROM venda WHERE ID = ?");
+            PreparedStatement stmtBusca = conn.prepareStatement("SELECT * FROM venda WHERE ID = ? AND status = 'prevenda'");
             stmtBusca.setInt(1, idVenda);
             ResultSet rsVenda = stmtBusca.executeQuery();
-            if (!rsVenda.next()) throw new RuntimeException("Venda não encontrada.");
-            double valorTotal = rsVenda.getDouble("valor_total");
-            int    idVendedor = rsVenda.getInt("id_vendedor");
+            if (!rsVenda.next()) throw new RuntimeException("Pré-venda não encontrada ou já finalizada.");
 
-            double desconto = 0;
-            if ("pix".equalsIgnoreCase(formaPagamento) || "dinheiro".equalsIgnoreCase(formaPagamento)) {
-                desconto = Math.round(valorTotal * 0.10 * 100.0) / 100.0;
+            double valorTotal = rsVenda.getDouble("valor_total");
+            double descontoAtual = rsVenda.getDouble("desconto");
+            double valorFinalAtual = rsVenda.getDouble("valor_final");
+            int idVendedor = rsVenda.getInt("id_vendedor");
+
+            double desconto;
+            double valorFinal;
+            boolean jaPossuiDesconto = descontoAtual > 0 || (valorFinalAtual > 0 && valorFinalAtual < valorTotal);
+            if (jaPossuiDesconto) {
+                desconto = descontoAtual;
+                valorFinal = valorFinalAtual > 0 ? valorFinalAtual : Math.max(0, valorTotal - descontoAtual);
+            } else {
+                desconto = calcularDescontoPagamento(valorTotal, formaPagamento);
+                valorFinal = Math.max(0, valorTotal - desconto);
             }
-            double valorFinal = Math.round((valorTotal - desconto) * 100.0) / 100.0;
+
+            PreparedStatement stmtItens = conn.prepareStatement("SELECT * FROM itens_venda WHERE id_venda = ?");
+            stmtItens.setInt(1, idVenda);
+            ResultSet rsItens = stmtItens.executeQuery();
+            PreparedStatement stmtEstoque = conn.prepareStatement(
+                "UPDATE produtos SET qtd_estoque = qtd_estoque - ? WHERE ID = ? AND qtd_estoque >= ?");
+            while (rsItens.next()) {
+                int qtd = rsItens.getInt("qtd");
+                int idProduto = rsItens.getInt("id_produto");
+                stmtEstoque.setInt(1, qtd);
+                stmtEstoque.setInt(2, idProduto);
+                stmtEstoque.setInt(3, qtd);
+                stmtEstoque.addBatch();
+            }
+            int[] atualizacoes = stmtEstoque.executeBatch();
+            for (int linhas : atualizacoes) {
+                if (linhas == 0) throw new RuntimeException("Estoque insuficiente para finalizar a venda.");
+            }
 
             String sqlUpdate = "UPDATE venda SET forma_pagamento=?, desconto=?, valor_final=?, status='finalizada', data_finalizacao=NOW(), id_caixa=? WHERE ID=?";
             PreparedStatement stmtUpdate = conn.prepareStatement(sqlUpdate);
@@ -81,31 +107,20 @@ public class VendaDAO {
             stmtUpdate.setInt(5, idVenda);
             stmtUpdate.executeUpdate();
 
-            PreparedStatement stmtItens = conn.prepareStatement("SELECT * FROM itens_venda WHERE id_venda = ?");
-            stmtItens.setInt(1, idVenda);
-            ResultSet rsItens = stmtItens.executeQuery();
-            PreparedStatement stmtEstoque = conn.prepareStatement(
-                "UPDATE produtos SET qtd_estoque = qtd_estoque - ? WHERE ID = ? AND qtd_estoque >= ?");
-            while (rsItens.next()) {
-                int qtd       = rsItens.getInt("qtd");
-                int idProduto = rsItens.getInt("id_produto");
-                stmtEstoque.setInt(1, qtd);
-                stmtEstoque.setInt(2, idProduto);
-                stmtEstoque.setInt(3, qtd);
-                stmtEstoque.addBatch();
+            if (deveGerarComissao(conn, idVendedor)) {
+                double comissao = Math.round(valorFinal * 0.01 * 100.0) / 100.0;
+                PreparedStatement stmtComissao = conn.prepareStatement(
+                    "INSERT INTO comissoes (valor, data, id_vendedor, id_venda) VALUES (?, NOW(), ?, ?)");
+                stmtComissao.setDouble(1, comissao);
+                stmtComissao.setInt(2, idVendedor);
+                stmtComissao.setInt(3, idVenda);
+                stmtComissao.execute();
+                System.out.println("Venda #" + idVenda + " finalizada. Comissão: R$ " + comissao);
+            } else {
+                System.out.println("Venda #" + idVenda + " finalizada sem comissão de vendedor.");
             }
-            stmtEstoque.executeBatch();
-
-            double comissao = Math.round(valorFinal * 0.01 * 100.0) / 100.0;
-            PreparedStatement stmtComissao = conn.prepareStatement(
-                "INSERT INTO comissoes (valor, data, id_vendedor, id_venda) VALUES (?, NOW(), ?, ?)");
-            stmtComissao.setDouble(1, comissao);
-            stmtComissao.setInt(2, idVendedor);
-            stmtComissao.setInt(3, idVenda);
-            stmtComissao.execute();
 
             conn.commit();
-            System.out.println("Venda #" + idVenda + " finalizada. Comissão: R$ " + comissao);
             return true;
         } catch (Exception e) {
             try { if (conn != null) conn.rollback(); } catch (SQLException ignored) {}
@@ -116,9 +131,27 @@ public class VendaDAO {
         }
     }
 
+    private double calcularDescontoPagamento(double valorTotal, String formaPagamento) {
+        if ("pix".equalsIgnoreCase(formaPagamento) || "dinheiro".equalsIgnoreCase(formaPagamento)) {
+            return Math.round(valorTotal * 0.10 * 100.0) / 100.0;
+        }
+        return 0.0;
+    }
+
+    private boolean deveGerarComissao(Connection conn, int idVendedor) throws SQLException {
+        PreparedStatement stmtPerfil = conn.prepareStatement("SELECT perfil FROM usuarios WHERE ID = ?");
+        stmtPerfil.setInt(1, idVendedor);
+        ResultSet rsPerfil = stmtPerfil.executeQuery();
+        if (!rsPerfil.next()) return false;
+        String perfil = rsPerfil.getString("perfil");
+        return perfil != null && !"autoatendimento".equalsIgnoreCase(perfil);
+    }
+
     public List<Venda> listarPreVendas() {
         List<Venda> lista = new ArrayList<>();
-        String sql = "SELECT v.*, u.nome AS nome_vendedor FROM venda v JOIN usuarios u ON u.ID = v.id_vendedor WHERE v.status = 'prevenda' ORDER BY v.data_venda";
+        String sql = "SELECT v.*, COALESCE(u.nome, 'Autoatendimento') AS nome_vendedor " +
+                     "FROM venda v LEFT JOIN usuarios u ON u.ID = v.id_vendedor " +
+                     "WHERE v.status = 'prevenda' ORDER BY v.data_venda";
         try (Connection conn = ConexaoFabrica.obterConexao();
              PreparedStatement stmt = conn.prepareStatement(sql);
              ResultSet rs = stmt.executeQuery()) {
@@ -191,6 +224,8 @@ public class VendaDAO {
         v.setIdCaixa(rs.getInt("id_caixa"));
         Timestamp tv = rs.getTimestamp("data_venda");
         if (tv != null) v.setDataVenda(new java.util.Date(tv.getTime()));
+        Timestamp tf = rs.getTimestamp("data_finalizacao");
+        if (tf != null) v.setDataFinalizacao(new java.util.Date(tf.getTime()));
         return v;
     }
 }

@@ -16,6 +16,8 @@ public class TelaEstoquista extends JFrame {
     private JLabel lblPrecoCalculado;
     private JTable tabelaEstoque;
     private DefaultTableModel modelEstoque;
+    private JTextField txtMontadora;
+    private Integer idProdutoSelecionado = null;
 
     public TelaEstoquista(String nomeEstoquista) {
         this.nomeEstoquista = nomeEstoquista;
@@ -39,13 +41,39 @@ public class TelaEstoquista extends JFrame {
     }
 
     private JPanel criarHeader() {
-        JPanel pnl = new JPanel(new FlowLayout(FlowLayout.RIGHT, 15, 10));
-        pnl.setBackground(new Color(40, 65, 150));
-        JLabel lblUser = new JLabel("Estoquista: " + nomeEstoquista);
-        lblUser.setForeground(Color.WHITE);
-        lblUser.setFont(new Font("Arial", Font.PLAIN, 14));
-        pnl.add(lblUser);
-        return pnl;
+        JPanel pnlHeader = new JPanel(new BorderLayout());
+        pnlHeader.setBackground(new Color(40, 65, 150));
+        pnlHeader.setBorder(BorderFactory.createEmptyBorder(10, 20, 10, 20));
+
+        JLabel lblSistema = new JLabel("Auto Peças do Tião");
+        lblSistema.setFont(new Font("Arial", Font.BOLD, 24));
+        lblSistema.setForeground(Color.WHITE);
+
+        JPanel pnlDireita = new JPanel(new FlowLayout(FlowLayout.RIGHT, 15, 0));
+        pnlDireita.setOpaque(false);
+
+        JLabel lblFuncionario = new JLabel(nomeEstoquista + " | Estoquista");
+        lblFuncionario.setFont(new Font("Arial", Font.PLAIN, 15));
+        lblFuncionario.setForeground(Color.WHITE);
+
+        JButton btnSair = new JButton("Sair");
+        btnSair.setFocusPainted(false);
+        btnSair.setBackground(new Color(192, 57, 43));
+        btnSair.setForeground(Color.WHITE);
+        btnSair.setFont(new Font("Arial", Font.BOLD, 13));
+
+        btnSair.addActionListener(e -> {
+            dispose();
+            SwingUtilities.invokeLater(TelaLogin::new);
+        });
+
+        pnlDireita.add(lblFuncionario);
+        pnlDireita.add(btnSair);
+
+        pnlHeader.add(lblSistema, BorderLayout.WEST);
+        pnlHeader.add(pnlDireita, BorderLayout.EAST);
+
+        return pnlHeader;
     }
 
     private JPanel criarAbaCadastro() {
@@ -68,7 +96,14 @@ public class TelaEstoquista extends JFrame {
         gbc.gridx = 1;
         pnl.add(txtNome, gbc);
 
-        gbc.gridx = 0; gbc.gridy = 2;
+        gbc.gridx = 0; gbc.gridy = 2; gbc.weightx = 0;
+        pnl.add(new JLabel("Montadora:"), gbc);
+        gbc.gridx = 1; gbc.weightx = 1;
+        txtMontadora = new JTextField();
+        txtMontadora.setFont(fonte1);
+        pnl.add(txtMontadora, gbc);
+
+        gbc.gridx = 0; gbc.gridy = 3; 
         pnl.add(new JLabel("Preço de Custo / Compra (R$):"), gbc);
         txtCusto = new JTextField("0.00", 20);
         txtCusto.setFont(fonte1);
@@ -86,14 +121,14 @@ public class TelaEstoquista extends JFrame {
         gbc.gridx = 1;
         pnl.add(txtCusto, gbc);
 
-        gbc.gridx = 0; gbc.gridy = 3;
+        gbc.gridx = 0; gbc.gridy = 4;
         pnl.add(new JLabel("Quantidade Inicial em Estoque:"), gbc);
         txtQtd = new JTextField("0", 20);
         txtQtd.setFont(fonte1);
         gbc.gridx = 1;
         pnl.add(txtQtd, gbc);
 
-        gbc.gridx = 0; gbc.gridy = 4;
+        gbc.gridx = 0; gbc.gridy = 5;
         pnl.add(new JLabel("Preço Sugerido de Venda (+40%):"), gbc);
         lblPrecoCalculado = new JLabel("R$ 0,00");
         lblPrecoCalculado.setFont(new Font("Arial", Font.BOLD, 16));
@@ -106,7 +141,7 @@ public class TelaEstoquista extends JFrame {
         btnSalvar.setBackground(new Color(40, 65, 150));
         btnSalvar.setForeground(Color.WHITE);
         btnSalvar.addActionListener(e -> salvarProduto());
-        gbc.gridx = 1; gbc.gridy = 5;
+        gbc.gridx = 1; gbc.gridy = 6;
         pnl.add(btnSalvar, gbc);
 
         return pnl;
@@ -130,6 +165,11 @@ public class TelaEstoquista extends JFrame {
         btnExcluir.setBackground(new Color(192, 57, 43));
         btnExcluir.setForeground(Color.WHITE);
         btnExcluir.addActionListener(e -> excluirProdutoSelecionado());
+        JButton btnEditar = new JButton("Editar Produto");
+        btnEditar.setFont(new Font("Arial", Font.BOLD, 14));
+        btnEditar.setBackground(new Color(243, 156, 18));
+        btnEditar.setForeground(Color.WHITE);
+        btnEditar.addActionListener(e -> editarProdutoSelecionado());
 
         pnlTopo.add(new JLabel("Buscar por Peça ou Código:"));
         pnlTopo.add(txtBusca);
@@ -137,8 +177,9 @@ public class TelaEstoquista extends JFrame {
         pnlTopo.add(btnLimpar);
         pnlTopo.add(Box.createHorizontalStrut(30));
         pnlTopo.add(btnExcluir);
+        pnlTopo.add(Box.createHorizontalStrut(10));
 
-        String[] colunas = {"ID", "Código", "Nome", "Preço Custo (R$)", "Preço Venda (R$)", "Qtd Estoque"};
+        String[] colunas = {"ID", "Código", "Nome", "Montadora", "Preço Custo (R$)", "Preço Venda (R$)", "Qtd Estoque"};
         modelEstoque = new DefaultTableModel(colunas, 0) {
             @Override
             public boolean isCellEditable(int l, int c) { return false; }
@@ -147,6 +188,43 @@ public class TelaEstoquista extends JFrame {
         tabelaEstoque = new JTable(modelEstoque);
         tabelaEstoque.setFont(fonte1);
         tabelaEstoque.setRowHeight(24);
+        tabelaEstoque.getSelectionModel().addListSelectionListener(e -> {
+            int linha = tabelaEstoque.getSelectedRow();
+            if (linha >= 0) {
+                idProdutoSelecionado = Integer.parseInt(modelEstoque.getValueAt(linha, 0).toString());
+                txtCodigo.setText(modelEstoque.getValueAt(linha, 1).toString());
+                txtNome.setText(modelEstoque.getValueAt(linha, 2).toString());
+
+                if (modelEstoque.getColumnCount() > 3) {
+                    txtMontadora.setText(modelEstoque.getValueAt(linha, 3).toString());
+                }
+
+                txtCusto.setText(modelEstoque.getValueAt(linha, 4).toString());
+                txtQtd.setText(modelEstoque.getValueAt(linha, 6).toString());
+                calcularPrecoEstimadoVenda();
+            }
+        });
+        tabelaEstoque.setDefaultRenderer(Object.class, new javax.swing.table.DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected,
+                                                        boolean hasFocus, int row, int column) {
+                Component c = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+
+                int qtd = Integer.parseInt(table.getValueAt(row, 6).toString());
+
+                if (!isSelected) {
+                    if (qtd <= 3) {
+                        c.setBackground(new Color(255, 200, 200));
+                    } else if (qtd <= 8) {
+                        c.setBackground(new Color(255, 245, 180));
+                    } else {
+                        c.setBackground(Color.WHITE);
+                    }
+                }
+
+                return c;
+            }
+        });
 
         pnl.add(pnlTopo, BorderLayout.NORTH);
         pnl.add(new JScrollPane(tabelaEstoque), BorderLayout.CENTER);
@@ -174,6 +252,7 @@ public class TelaEstoquista extends JFrame {
             Produto p = new Produto();
             p.setCodigo(txtCodigo.getText().trim().toUpperCase());
             p.setNome(txtNome.getText().trim());
+            p.setMontadora(txtMontadora.getText().trim()); 
             p.setPrecoCompra(Double.parseDouble(txtCusto.getText().replace(",", ".").trim()));
             p.setQtdEstoque(Integer.parseInt(txtQtd.getText().trim()));
 
@@ -215,6 +294,7 @@ public class TelaEstoquista extends JFrame {
     private void limparCampos() {
         txtCodigo.setText("");
         txtNome.setText("");
+        txtMontadora.setText("");
         txtCusto.setText("0.00");
         txtQtd.setText("0");
         lblPrecoCalculado.setText("R$ 0,00");
@@ -225,11 +305,41 @@ public class TelaEstoquista extends JFrame {
         List<Produto> lista = busca.isEmpty() ? produtoDAO.listar() : produtoDAO.buscarPorNome(busca);
         for (Produto p : lista) {
             modelEstoque.addRow(new Object[]{
-                p.getId(), p.getCodigo(), p.getNome(),
+                p.getId(), p.getCodigo(), p.getNome(), p.getMontadora(),
                 String.format("%.2f", p.getPrecoCompra()),
                 String.format("%.2f", p.getPrecoVenda()),
                 p.getQtdEstoque()
             });
+        }
+    }
+    
+    private void editarProdutoSelecionado() {
+        if (idProdutoSelecionado == null) {
+            JOptionPane.showMessageDialog(this, "Selecione um produto na tabela para editar.");
+            return;
+        }
+
+        if (txtCodigo.getText().isBlank() || txtNome.getText().isBlank() || txtMontadora.getText().isBlank()) {
+            JOptionPane.showMessageDialog(this, "Preencha Código, Nome e Montadora.");
+            return;
+        }
+
+        try {
+            Produto p = new Produto();
+            p.setId(idProdutoSelecionado);
+            p.setCodigo(txtCodigo.getText().trim().toUpperCase());
+            p.setNome(txtNome.getText().trim());
+            p.setMontadora(txtMontadora.getText().trim());
+            p.setPrecoCompra(Double.parseDouble(txtCusto.getText().replace(",", ".").trim()));
+            p.setQtdEstoque(Integer.parseInt(txtQtd.getText().trim()));
+
+            produtoDAO.atualizar(p);
+            JOptionPane.showMessageDialog(this, "Produto atualizado com sucesso.");
+            limparCampos();
+            carregarEstoque("");
+            idProdutoSelecionado = null;
+        } catch (NumberFormatException ex) {
+            JOptionPane.showMessageDialog(this, "Verifique os valores numéricos digitados.");
         }
     }
     

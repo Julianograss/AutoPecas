@@ -30,7 +30,8 @@ public class TelaGerente extends JFrame {
     private JComboBox<String> cmbPerfilUser;
     private JComboBox<Produto> cmbProdutoEnc;
     private JTextField txtQtdEnc, txtObsEnc;
-
+    private Integer idUsuarioSelecionado = null;
+    private Integer idEncomendaSelecionada = null;
 
     public TelaGerente(String nomeGerente, int idGerente) {
         this.nomeGerente = nomeGerente;
@@ -68,11 +69,11 @@ public class TelaGerente extends JFrame {
         pnl.add(lblNome);
 
         JPanel PnlAux = new JPanel();
-        PnlAux.setPreferredSize(new Dimension(600, 30));
+        PnlAux.setPreferredSize(new Dimension(500, 30));
         PnlAux.setOpaque(false);
         pnl.add(PnlAux);
 
-        JLabel lblFuncionario = new JLabel(nomeGerente + " | GERENTE");
+        JLabel lblFuncionario = new JLabel("Bem vindo Sr. "+nomeGerente + " | GERENTE");
         lblFuncionario.setForeground(Color.WHITE);
         lblFuncionario.setFont(fonte1);
         pnl.add(lblFuncionario);
@@ -163,11 +164,30 @@ public class TelaGerente extends JFrame {
         tabelaUsuarios.setFont(fonte1);
         tabelaUsuarios.setRowHeight(26);
         tabelaUsuarios.getTableHeader().setFont(new Font("Arial", Font.BOLD, 13));
+        tabelaUsuarios.getSelectionModel().addListSelectionListener(e -> {
+            int linha = tabelaUsuarios.getSelectedRow();
+            if (linha >= 0) {
+                idUsuarioSelecionado = Integer.parseInt(modelUsuarios.getValueAt(linha, 0).toString());
+                txtNomeUser.setText(modelUsuarios.getValueAt(linha, 1).toString());
+                cmbPerfilUser.setSelectedItem(modelUsuarios.getValueAt(linha, 2).toString());
+                pswSenhaUsuario.setText("");
+            }
+        });
         JScrollPane scroll = new JScrollPane(tabelaUsuarios);
         scroll.setBorder(BorderFactory.createTitledBorder("Usuários Cadastrados"));
 
+        JButton btnExcluir = new JButton("Remover Usuário");
+        btnExcluir.setBackground(new Color(192, 57, 43));
+        btnExcluir.setForeground(Color.WHITE);
+        btnExcluir.setFocusPainted(false);
+        btnExcluir.addActionListener(e -> excluirUsuarioSelecionado());
+
+        JPanel pnlSul = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        pnlSul.add(btnExcluir);
+
         pnl.add(form,   BorderLayout.NORTH);
         pnl.add(scroll, BorderLayout.CENTER);
+        pnl.add(pnlSul,  BorderLayout.SOUTH);
         return pnl;
     }
 
@@ -212,6 +232,53 @@ public class TelaGerente extends JFrame {
         btnPedido.addActionListener(e -> registrarEncomenda());
         form.add(btnPedido, gbc);
 
+        JPanel formNovoProduto = new JPanel(new GridBagLayout());
+        formNovoProduto.setBorder(BorderFactory.createTitledBorder("Solicitar Novo Produto"));
+        GridBagConstraints gbc2 = new GridBagConstraints();
+        gbc2.fill = GridBagConstraints.HORIZONTAL;
+        gbc2.insets = new Insets(6, 5, 6, 5);
+        gbc2.weightx = 1;
+
+        JTextField txtNomeNovo = new JTextField();
+        JTextField txtMontadoraNova = new JTextField();
+        JTextField txtQtdNova = new JTextField("1");
+        JTextField txtObsNova = new JTextField();
+
+        gbc2.gridx = 0; gbc2.gridy = 0; gbc2.weightx = 0;
+        formNovoProduto.add(new JLabel("Nome do Produto:"), gbc2);
+        gbc2.gridx = 1; gbc2.weightx = 1;
+        formNovoProduto.add(txtNomeNovo, gbc2);
+
+        gbc2.gridx = 0; gbc2.gridy = 1; gbc2.weightx = 0;
+        formNovoProduto.add(new JLabel("Montadora:"), gbc2);
+        gbc2.gridx = 1; gbc2.weightx = 1;
+        formNovoProduto.add(txtMontadoraNova, gbc2);
+
+        gbc2.gridx = 0; gbc2.gridy = 2; gbc2.weightx = 0;
+        formNovoProduto.add(new JLabel("Quantidade:"), gbc2);
+        gbc2.gridx = 1; gbc2.weightx = 1;
+        formNovoProduto.add(txtQtdNova, gbc2);
+
+        gbc2.gridx = 0; gbc2.gridy = 3; gbc2.weightx = 0;
+        formNovoProduto.add(new JLabel("Observação:"), gbc2);
+        gbc2.gridx = 1; gbc2.weightx = 1;
+        formNovoProduto.add(txtObsNova, gbc2);
+
+        JButton btnNovoPedido = new JButton("Registrar Solicitação de Novo Produto");
+        btnNovoPedido.setBackground(new Color(22, 138, 41));
+        btnNovoPedido.setForeground(Color.WHITE);
+        btnNovoPedido.addActionListener(e -> {
+            JOptionPane.showMessageDialog(this,
+                "Solicitação: " + txtNomeNovo.getText() + " / " + txtMontadoraNova.getText() +
+                "\nQtd: " + txtQtdNova.getText() + "\nObs: " + txtObsNova.getText(),
+                "Pedido gerado visualmente",
+                JOptionPane.INFORMATION_MESSAGE
+            );
+        });
+
+        gbc2.gridx = 0; gbc2.gridy = 4; gbc2.gridwidth = 2;
+        formNovoProduto.add(btnNovoPedido, gbc2);
+
         String[] colunas = {"ID", "Produto", "Qtd", "Observação", "Status", "Data Solicitação"};
         modelEncomendas = new DefaultTableModel(colunas, 0) {
             @Override public boolean isCellEditable(int r, int c) { return false; }
@@ -223,8 +290,60 @@ public class TelaGerente extends JFrame {
         JScrollPane scroll = new JScrollPane(tabelaEncomendas);
         scroll.setBorder(BorderFactory.createTitledBorder("Histórico de Pedidos"));
 
-        pnl.add(form,   BorderLayout.NORTH);
+        JPanel topoPedidos = new JPanel();
+        topoPedidos.setLayout(new BoxLayout(topoPedidos, BoxLayout.Y_AXIS));
+        topoPedidos.add(form);
+        topoPedidos.add(Box.createVerticalStrut(12));
+        topoPedidos.add(formNovoProduto);
+
+        JButton btnConfirmar = new JButton("Confirmar Recebimento (Aprovar)");
+        btnConfirmar.setBackground(new Color(22, 138, 41));
+        btnConfirmar.setForeground(Color.WHITE);
+        btnConfirmar.addActionListener(e -> confirmarEncomenda());
+
+        JButton btnRemoverEnc = new JButton("Remover Pedido");
+        btnRemoverEnc.setBackground(new Color(192, 57, 43));
+        btnRemoverEnc.setForeground(Color.WHITE);
+        btnRemoverEnc.addActionListener(e -> removerEncomenda());
+
+        JPanel pnlAcoesEnc = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 5));
+        pnlAcoesEnc.add(btnConfirmar);
+        pnlAcoesEnc.add(btnRemoverEnc);
+
+        tabelaEncomendas.getSelectionModel().addListSelectionListener(e -> {
+            int linha = tabelaEncomendas.getSelectedRow();
+            if (linha >= 0) {
+                idEncomendaSelecionada = Integer.parseInt(modelEncomendas.getValueAt(linha, 0).toString());
+            }
+        });
+
+        pnl.add(topoPedidos, BorderLayout.NORTH);
         pnl.add(scroll, BorderLayout.CENTER);
+        pnl.add(pnlAcoesEnc, BorderLayout.SOUTH);
+        return pnl;
+    }
+
+    private JPanel criarAbaFaturamento(){
+        JPanel pnl = new JPanel(new BorderLayout(0, 10));
+        pnl.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+
+        JPanel form = new JPanel(new GridBagLayout());
+        form.setBorder(BorderFactory.createTitledBorder("Faturamento - Auto Peças Tiao"));
+        form.setPreferredSize(new Dimension(Integer.MAX_VALUE, 100));
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.fill   = GridBagConstraints.HORIZONTAL;
+        gbc.insets = new Insets(6, 5, 6, 5);
+        gbc.weightx = 1;
+
+        JPanel pnlTotais = new JPanel(new FlowLayout(FlowLayout.LEFT, 20, 5));
+        pnlTotais.setBorder(BorderFactory.createLineBorder(Color.GRAY));
+        lblFaturamento = new JLabel("Faturamento Total: R$ 0,00");
+        lblFaturamento.setFont(fonte2);
+        lblFaturamento.setForeground(new Color(22, 138, 41));
+
+        
+        pnl.add(form, BorderLayout.NORTH);
+        pnl.add(pnlTotais, BorderLayout.CENTER);
         return pnl;
     }
 
@@ -274,14 +393,77 @@ public class TelaGerente extends JFrame {
     }
 
     private void carregarEncomendas() {
-        modelEncomendas.setRowCount(0);
-        for (Encomenda e : encomendaDAO.listar()) {
-            modelEncomendas.addRow(new Object[]{
-                e.getId(), e.getNomeProduto(), e.getQtd(),
-                e.getObservacao(), e.getStatus(),
-                e.getDataSolicitacao()
-            });
+            modelEncomendas.setRowCount(0);
+            for (Encomenda e : encomendaDAO.listar()) {
+                modelEncomendas.addRow(new Object[]{
+                    e.getId(), e.getNomeProduto(), e.getQtd(),
+                    e.getObservacao(), e.getStatus(),
+                    e.getDataSolicitacao()
+                });
+            }
+            idEncomendaSelecionada = null;
         }
+
+    private void confirmarEncomenda() {
+        if (idEncomendaSelecionada == null) {
+            JOptionPane.showMessageDialog(this, "Selecione um pedido na tabela para confirmar.");
+            return;
+        }
+
+        Encomenda enc = encomendaDAO.buscarPorId(idEncomendaSelecionada);
+
+        if (enc == null) {
+            JOptionPane.showMessageDialog(this, "Pedido não encontrado.");
+            return;
+        }
+        if(enc.getStatus().equalsIgnoreCase("recebida")){
+            JOptionPane.showMessageDialog(this, "Pedido ja entregue!");
+            return;
+        }
+
+        produtoDAO.adicionarEstoque(enc.getIdProduto(), enc.getQtd());
+
+        encomendaDAO.atualizarStatus(idEncomendaSelecionada, "recebida");
+
+        JOptionPane.showMessageDialog(this, "Pedido confirmado e estoque atualizado!");
+
+        carregarEncomendas();
+    }
+
+    private void removerEncomenda() {
+        if (idEncomendaSelecionada == null) {
+            JOptionPane.showMessageDialog(this, "Selecione um pedido na tabela para remover.");
+            return;
+        }
+        int confirmar = JOptionPane.showConfirmDialog(this, "Deseja excluir este pedido de compra?", "Confirmar", JOptionPane.YES_NO_OPTION);
+        if (confirmar == JOptionPane.YES_OPTION) {
+            encomendaDAO.excluir(idEncomendaSelecionada);
+            JOptionPane.showMessageDialog(this, "Pedido removido.");
+            carregarEncomendas();
+        }
+    }
+
+    private void excluirUsuarioSelecionado() {
+        if (idUsuarioSelecionado == null) {
+            JOptionPane.showMessageDialog(this, "Selecione um usuário na tabela.");
+            return;
+        }
+
+        int confirmar = JOptionPane.showConfirmDialog(
+            this,
+            "Tem certeza que deseja remover este usuário?",
+            "Confirmar exclusão",
+            JOptionPane.YES_NO_OPTION
+        );
+
+        if (confirmar != JOptionPane.YES_OPTION) return;
+
+        usuarioDAO.excluir(idUsuarioSelecionado);
+        JOptionPane.showMessageDialog(this, "Usuário removido com sucesso.");
+        carregarUsuarios();
+        txtNomeUser.setText("");
+        pswSenhaUsuario.setText("");
+        idUsuarioSelecionado = null;
     }
 
     private void registrarEncomenda() {
@@ -303,6 +485,6 @@ public class TelaGerente extends JFrame {
         carregarEncomendas();
     }
     public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> new TelaGerente("GERENTE TESTE", 1));
+        SwingUtilities.invokeLater(() -> new TelaGerente("GERENTE", 1));
     }
 }

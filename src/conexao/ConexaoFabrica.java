@@ -6,8 +6,8 @@ import java.sql.SQLException;
 
 public class ConexaoFabrica {
     private static final String URL = "jdbc:mysql://127.0.0.1:3306/AutoPecas";
-    private static final String USUARIO = "root";
-    private static final String SENHA = "Ja27vm74#0016";
+    private static final String USUARIO = "juliano";
+    private static final String SENHA = "Ja27vm750016";
 
     public static Connection obterConexao() {
         try {

@@ -10,7 +10,6 @@ import java.util.List;
 public class EncomendaDAO {
 
     public void salvar(Encomenda encomenda) {
-        // CORRIGIDO: `data-atualizacao` alterado para data_atualizacao
         String sql = "INSERT INTO encomendas (status, observacao, data_solicitacao, qtd, data_atualizacao, id_produto, id_solicitante) VALUES ('pendente', ?, NOW(), ?, NOW(), ?, ?)";
         try (Connection conn = ConexaoFabrica.obterConexao();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
@@ -26,7 +25,6 @@ public class EncomendaDAO {
     }
 
     public void atualizarStatus(int id, String novoStatus) {
-        // CORRIGIDO: `data-atualizacao` alterado para data_atualizacao
         String sql = "UPDATE encomendas SET status = ?, data_atualizacao = NOW() WHERE ID = ?";
         try (Connection conn = ConexaoFabrica.obterConexao();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
@@ -36,6 +34,45 @@ public class EncomendaDAO {
         } catch (SQLException e) {
             System.err.println("Erro ao atualizar status: " + e.getMessage());
         }
+    }
+
+    public void excluir(int id) {
+        String sql = "DELETE FROM encomendas WHERE ID = ?";
+        try (Connection conn = ConexaoFabrica.obterConexao();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setInt(1, id);
+            stmt.executeUpdate();
+        } catch (SQLException e) {
+            System.err.println("Erro ao excluir encomenda: " + e.getMessage());
+        }
+    }
+
+    public Encomenda buscarPorId(int id) {
+        String sql = "SELECT * FROM encomendas WHERE id = ?";
+
+        try (Connection conn = ConexaoFabrica.obterConexao();
+            PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+            stmt.setInt(1, id);
+
+            ResultSet rs = stmt.executeQuery();
+
+            if (rs.next()) {
+                Encomenda e = new Encomenda();
+
+                e.setId(rs.getInt("id"));
+                e.setIdProduto(rs.getInt("idProduto"));
+                e.setQtd(rs.getInt("qtd"));
+                e.setStatus(rs.getString("status"));
+
+                return e;
+            }
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        return null;
     }
 
     public List<Encomenda> listar() {

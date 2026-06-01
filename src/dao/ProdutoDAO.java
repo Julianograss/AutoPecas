@@ -10,14 +10,15 @@ import java.util.List;
 public class ProdutoDAO {
     public void salvar(Produto produto) {
         produto.setPrecoVenda(produto.getPrecoCompra()*1.40);
-        String sql = "INSERT INTO produtos (codigo, nome, preco_compra, preco_venda, qtd_estoque) VALUES (?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO produtos (codigo, nome, montadora, preco_compra, preco_venda, qtd_estoque) VALUES (?, ?, ?, ?, ?, ?)";
         try (Connection conn = ConexaoFabrica.obterConexao();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setString(1, produto.getCodigo());
             stmt.setString(2, produto.getNome());
-            stmt.setDouble(3, produto.getPrecoCompra());
-            stmt.setDouble(4, produto.getPrecoVenda());
-            stmt.setInt(5, produto.getQtdEstoque());
+            stmt.setString(3, produto.getMontadora());
+            stmt.setDouble(4, produto.getPrecoCompra());
+            stmt.setDouble(5, produto.getPrecoVenda());
+            stmt.setInt(6, produto.getQtdEstoque());
             stmt.execute();
             System.out.println("Produto salvo com sucesso!");
         } catch (SQLException e) {
@@ -27,19 +28,36 @@ public class ProdutoDAO {
 
     public void atualizar(Produto produto) {
         produto.setPrecoVenda(produto.getPrecoCompra()*1.40);
-        String sql = "UPDATE produtos SET codigo=?, nome=?, preco_compra=?, preco_venda=?, qtd_estoque=? WHERE ID=?";
+        String sql = "UPDATE produtos SET codigo=?, nome=?, montadora=?, preco_compra=?, preco_venda=?, qtd_estoque=? WHERE ID=?";
         try (Connection conn = ConexaoFabrica.obterConexao();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setString(1, produto.getCodigo());
             stmt.setString(2, produto.getNome());
-            stmt.setDouble(3, produto.getPrecoCompra());
-            stmt.setDouble(4, produto.getPrecoVenda());
-            stmt.setInt(5, produto.getQtdEstoque());
-            stmt.setInt(6, produto.getId());
+            stmt.setString(3, produto.getMontadora());
+            stmt.setDouble(4, produto.getPrecoCompra());
+            stmt.setDouble(5, produto.getPrecoVenda());
+            stmt.setInt(6, produto.getQtdEstoque());
+            stmt.setInt(7, produto.getId());
             stmt.executeUpdate();
             System.out.println("Produto updated com sucesso!");
         } catch (SQLException e) {
             System.err.println("Erro ao atualizar produto: " + e.getMessage());
+        }
+    }
+
+    public void adicionarEstoque(int idProduto, int quantidade) {
+        String sql = "UPDATE produtos SET qtdEstoque = qtdEstoque + ? WHERE id = ?";
+
+        try (Connection conn = ConexaoFabrica.obterConexao();
+            PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+            stmt.setInt(1, quantidade);
+            stmt.setInt(2, idProduto);
+
+            stmt.executeUpdate();
+
+        } catch (Exception e) {
+            e.printStackTrace();
         }
     }
 
@@ -115,6 +133,7 @@ public class ProdutoDAO {
         p.setCodigo(rs.getString("codigo"));
         p.setNome(rs.getString("nome"));
         p.setPrecoCompra(rs.getDouble("preco_compra"));
+        p.setMontadora(rs.getString("montadora"));
         p.setPrecoVenda(rs.getDouble("preco_venda"));
         p.setQtdEstoque(rs.getInt("qtd_estoque"));
         return p;

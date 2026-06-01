@@ -51,6 +51,7 @@ public class ImportarCSV {
                         Produto produto = new Produto();
                         produto.setCodigo(codigoSku);
                         produto.setNome(nomeCompleto);
+                produto.setMontadora(montadora);
                         produto.setPrecoCompra(precoCompra);
                         
                         // O cálculo do preço de venda (+40%) já é feito internamente pelo seu ProdutoDAO ao salvar!

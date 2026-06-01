@@ -19,13 +19,11 @@ public class TelaVendedor extends JFrame {
     private final Font fonte2 = new Font("Arial", Font.PLAIN, 13);
     private final Font fonte3 = new Font("Arial", Font.BOLD, 18);
 
-    // Aba Produtos
     private JTable tabelaProdutos;
     private DefaultTableModel modelProdutos;
     private JTextField txtCodigo, txtQtd, txtBusca;
     private JLabel lblPrecoItem;
 
-    // Aba Orçamento
     private JTable tabelaItens;
     private DefaultTableModel modelItens;
     private JLabel lblTotal, lblValorFinal;
@@ -64,13 +62,39 @@ public class TelaVendedor extends JFrame {
     }
 
     private JPanel criarHeader() {
-        JPanel pnl = new JPanel(new FlowLayout(FlowLayout.RIGHT, 15, 10));
-        pnl.setBackground(new Color(30, 130, 76));
-        JLabel lblUser = new JLabel("Vendedor: " + nomeVendedor + " (ID: " + idVendedor + ")");
-        lblUser.setForeground(Color.WHITE);
-        lblUser.setFont(fonte1);
-        pnl.add(lblUser);
-        return pnl;
+        JPanel pnlHeader = new JPanel(new BorderLayout());
+        pnlHeader.setBackground(new Color(40, 65, 150));
+        pnlHeader.setBorder(BorderFactory.createEmptyBorder(10, 20, 10, 20));
+
+        JLabel lblSistema = new JLabel("Auto Peças do Tião");
+        lblSistema.setFont(new Font("Arial", Font.BOLD, 24));
+        lblSistema.setForeground(Color.WHITE);
+
+        JPanel pnlDireita = new JPanel(new FlowLayout(FlowLayout.RIGHT, 15, 0));
+        pnlDireita.setOpaque(false);
+
+        JLabel lblFuncionario = new JLabel(nomeVendedor + " | Vendedor");
+        lblFuncionario.setFont(new Font("Arial", Font.PLAIN, 15));
+        lblFuncionario.setForeground(Color.WHITE);
+
+        JButton btnSair = new JButton("Sair");
+        btnSair.setFocusPainted(false);
+        btnSair.setBackground(new Color(192, 57, 43));
+        btnSair.setForeground(Color.WHITE);
+        btnSair.setFont(new Font("Arial", Font.BOLD, 13));
+
+        btnSair.addActionListener(e -> {
+            dispose();
+            SwingUtilities.invokeLater(TelaLogin::new);
+        });
+
+        pnlDireita.add(lblFuncionario);
+        pnlDireita.add(btnSair);
+
+        pnlHeader.add(lblSistema, BorderLayout.WEST);
+        pnlHeader.add(pnlDireita, BorderLayout.EAST);
+
+        return pnlHeader;
     }
 
     private JPanel criarAbaProdutos() {

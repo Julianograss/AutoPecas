@@ -111,6 +111,9 @@ public class TelaLogin extends JFrame{
             } else if ("vendedor".equals(perfil)) {
                 dispose();
                 SwingUtilities.invokeLater(() -> new TelaVendedor(nomeParaEnviar, idParaEnviar));
+            } else if ("autoatendimento".equals(perfil)) {
+                dispose();
+                SwingUtilities.invokeLater(() -> new TelaAutoatendimento(nomeParaEnviar, idParaEnviar));
             } else {
                 pswSenha.setText("");
                 pswSenha.requestFocus();

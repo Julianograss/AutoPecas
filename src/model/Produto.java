@@ -1,12 +1,13 @@
 package model;
 
 public class Produto {
-    private int    id;
+    private int id;
     private String codigo;
     private String nome;
     private double precoCompra;
     private double precoVenda;
-    private int    qtdEstoque;
+    private int qtdEstoque;
+    private String montadora;
 
     public Produto() {}
 
@@ -27,6 +28,9 @@ public class Produto {
 
     public int    getQtdEstoque()                   { return qtdEstoque; }
     public void   setQtdEstoque(int qtdEstoque)     { this.qtdEstoque = qtdEstoque; }
+
+    public String    getMontadora()                      { return montadora; }
+    public void   setMontadora(String montadora)           { this.montadora = montadora; }
 
     @Override
     public String toString() { return "[" + codigo + "] " + nome; }
